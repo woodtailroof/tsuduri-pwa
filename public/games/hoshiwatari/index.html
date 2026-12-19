@@ -335,7 +335,7 @@ function refreshHand(){
       cards.append(back);
     }
   }
-  $('handHint').textContent=discardRequired?'手札が４枚。捨てる１枚を選んでね。':
+  $('handHint').textContent=discardRequired?'手札が４枚。捨てるカードを選ぶか、そのまま終了すると今引いたカードを捨てるよ。':
     pendingCard!==null?'盤面で対象を選んでね。もう一度カードを押すと解除。':
     hand.length?'カードは１手番に１枚。引いたカードは次の手番から。':
     '手札なし · ３連続ジャンプで50％のドロー抽選';
@@ -440,7 +440,7 @@ function walkingOptions(from,seen,origin=from,needSecond=false){
 let aimTile=null;
 function describe(){
   finishButton.textContent=walking?'徒歩終了':'ジャンプ終了';
-  finishButton.disabled=!!animation||cutinBusy||discardRequired||(!jumping&&!(walking&&stepsWalked>=2))||turn!==0||winner!==null;
+  finishButton.disabled=!!animation||cutinBusy||(!jumping&&!(walking&&stepsWalked>=2))||turn!==0||winner!==null;
   refreshHand();
   if(winner!==null){
     status.textContent=teams[winner][0]+'の勝ち！ 向かいの陣地に15駒到着。';
@@ -455,6 +455,12 @@ function clearSelection(){
 }
 
 function endTurn(){
+  if(turn===0&&discardRequired){
+    const drawn=hands[0].pop();
+    discard.push(drawn.id);
+    discardRequired=false;
+    say('手札が満杯なので、今引いた《'+cardNames[drawn.id]+'》を捨てたよ');
+  }
   const arrived=[...pieces].filter(([id,team])=>team===turn&&tiles.get(id).arm===targetFor(turn)).length;
   if(arrived===15){
     winner=turn;
@@ -597,7 +603,7 @@ function cpuMove(){
 }
 
 finishButton.onclick=()=>{
-  if(animation||cutinBusy||discardRequired||turn!==0||winner!==null)return;
+  if(animation||cutinBusy||turn!==0||winner!==null)return;
   if(jumping||(walking&&stepsWalked>=2)||(!candidateMoves(0,powerCard).length&&!walkPlan(0)))endTurn();
 };
 $('reset').onclick=()=>{
@@ -623,7 +629,7 @@ board.addEventListener('pointermove',event=>{
 });
 board.addEventListener('pointerleave',()=>{if(hoverTile!==null){hoverTile=null;draw();}});
 board.addEventListener('click',event=>{
-  if(animation||cutinBusy||discardRequired||turn!==0||winner!==null)return;
+  if(animation||cutinBusy||turn!==0||winner!==null)return;
   const id=tileFromPointer(event);
   if(id===null)return;
   if(pendingCard!==null){
