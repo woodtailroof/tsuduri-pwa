@@ -625,6 +625,7 @@ export default function Home({ go, goSecret }: Props) {
       <style>
         {`
         .home-root{
+          position:relative;
           width:100%;
           height:100dvh;
           min-height:0;
@@ -634,6 +635,27 @@ export default function Home({ go, goSecret }: Props) {
           .home-root{
             height: calc(100dvh - var(--shell-header-h, 0px));
           }
+        }
+
+        .home-star-game{
+          position:absolute;
+          top:max(8px, env(safe-area-inset-top));
+          right:max(10px, env(safe-area-inset-right));
+          z-index:5;
+          display:inline-flex;
+          align-items:center;
+          min-height:30px;
+          padding:0 10px;
+          border:1px solid rgba(151, 224, 221, 0.55);
+          border-radius:999px;
+          background:rgba(17, 34, 49, 0.88);
+          color:#e2faf3;
+          font-size:12px;
+          text-decoration:none;
+        }
+        .home-star-game:focus-visible{
+          outline:2px solid #a7f3e0;
+          outline-offset:2px;
         }
 
         .home-fit{
@@ -991,6 +1013,9 @@ export default function Home({ go, goSecret }: Props) {
       </style>
 
       <div className="home-root">
+        <a className="home-star-game" href="/games/hoshiwatari/index.html">
+          星渡り
+        </a>
         <div className="home-fit" ref={fitOuterRef}>
           <div
             className="home-fit-inner"
