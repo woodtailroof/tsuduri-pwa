@@ -21,13 +21,29 @@ button[aria-pressed=true]{background:#aef4e2;color:#10352d}
 .board-wrap{position:relative;min-width:0}
 #load-note{padding:10px 12px;color:#ffdfa1;background:#16273a;border-radius:8px}
 #load-note[hidden]{display:none}
-#cutin{z-index:2;position:absolute;inset:0;pointer-events:none;display:grid;place-content:center;justify-items:center;background:#09121fbb;border-radius:20px;overflow:hidden}
+#cutin{
+  --cutin-accent:#ffdb88;
+  z-index:2;position:absolute;inset:0;isolation:isolate;overflow:hidden;
+  display:grid;grid-template-rows:auto minmax(0,1fr) auto;justify-items:center;
+  align-items:center;padding:7% 6% 6%;border-radius:20px;
+  background:radial-gradient(ellipse at 50% 54%,#244663 0%,#101e34 48%,#070f1b 91%);
+  border:2px solid var(--cutin-accent);
+}
 #cutin[hidden]{display:none}
-#cutin>img{width:min(42vw,294px);max-height:42vh;object-fit:contain}
-#cutin .shown-card{position:absolute;top:11%;right:10%;width:19%;max-height:none;filter:drop-shadow(0 4px 12px #000)}
-#cutin strong{background:#0c182a;color:#ffde9c;padding:8px 20px;font-size:clamp(17px,4vw,29px);border-bottom:2px solid #f5c783}
-.reactions{display:flex;justify-content:center;align-items:end;color:#ffadc5}
-.reactions img{width:min(12vw,80px);object-fit:contain}
+#cutin[data-phase="hit"]{--cutin-accent:#ff92bc;background:radial-gradient(ellipse at 50% 54%,#59324c 0%,#211b31 50%,#0d101d 91%)}
+#cutin[data-phase="victory"]{--cutin-accent:#9bffeb}
+#cutin::before{
+  content:"";position:absolute;z-index:-1;inset:-65%;
+  background:repeating-conic-gradient(from 18deg at 50% 50%,transparent 0deg 13deg,var(--cutin-accent) 16deg 17deg,transparent 19deg 32deg);
+  opacity:.16;pointer-events:none;
+}
+.cutin-heading{margin:0;color:var(--cutin-accent);font-weight:900;font-size:clamp(18px,5vw,40px);text-shadow:0 2px 12px #080d18}
+.cutin-stage{width:100%;height:100%;min-height:0;display:grid;place-items:center;position:relative}
+.cutin-portrait{width:min(75%,400px);height:100%;object-fit:contain;filter:drop-shadow(0 0 14px #081222)}
+#cutin .shown-card{position:absolute;right:2%;top:15%;width:21%;max-width:120px;filter:drop-shadow(0 4px 12px #000)}
+.cutin-emblem{font-size:clamp(62px,19vw,160px);line-height:1;color:var(--cutin-accent);text-shadow:0 0 26px var(--cutin-accent)}
+.cutin-caption{background:#0b1526ed;color:#fff3d1;padding:7px 12px;font-size:clamp(14px,3.7vw,28px);text-align:center;border-bottom:2px solid var(--cutin-accent)}
+.cutin-next{position:absolute;right:3%;bottom:2%;z-index:1;font-size:clamp(11px,2.3vw,15px);padding:4px 8px;cursor:pointer}
 #seats{position:absolute;inset:0;pointer-events:none}
 .seat{position:absolute;left:var(--x);top:var(--y);transform:translateX(-50%);text-align:center;color:var(--color);white-space:nowrap}
 .seat-name{display:block;font-size:clamp(10px,2.25vw,18px);font-weight:750;text-shadow:0 1px 3px #091321}
@@ -43,8 +59,10 @@ button[aria-pressed=true]{background:#aef4e2;color:#10352d}
 details img{width:min(100%,210px);height:auto}
 details .card-guide{display:grid;gap:10px}.card-guide figure{margin:0;display:grid;grid-template-columns:68px 1fr;gap:10px;align-items:center}.card-guide figcaption{font-size:13px;color:#d0e2ee}
 @media(prefers-reduced-motion:no-preference){
- #cutin>img,#cutin strong{animation:cut-in .22s ease-out both}
- @keyframes cut-in{from{transform:translateX(-30px);opacity:0}to{transform:translateX(0);opacity:1}}
+ .cutin-portrait,.cutin-emblem{animation:cut-in .42s cubic-bezier(.17,.72,.26,1) both}
+ .cutin-heading,.cutin-caption{animation:cut-in-label .34s ease-out both}
+ @keyframes cut-in{from{transform:translateX(-12%) scale(.79);opacity:0}to{transform:translateX(0) scale(1);opacity:1}}
+ @keyframes cut-in-label{from{transform:translateY(7px);opacity:0}to{transform:translateY(0);opacity:1}}
 }
 header{position:relative;padding-right:84px}
 .home-link{position:absolute;right:0;top:3px;color:#d6f4e8;text-decoration:none;border:1px solid #53748a;border-radius:8px;padding:7px 9px;font-size:13px}
@@ -133,6 +151,13 @@ function drawBubble(tile,field){
   g.restore();
 }
 function token(x,y,team){
+  const ownTurn=team===0&&turn===0&&winner===null;
+  if(ownTurn){
+    g.save();
+    g.shadowColor='#70ffe8';g.shadowBlur=13;
+    disk(x,y,14,'#1e797b88','#8affea');
+    g.restore();
+  }
   const art=pieceArt[team];
   if(art.complete&&art.naturalWidth)g.drawImage(art,x-14,y-14,28,28);
   else disk(x,y,11,teams[team][1],'#0c2034');
@@ -414,29 +439,56 @@ function applyCard(id,tile,team){
 function showCutin(team,kind,title,victims=[],done=null,card=null){
   clearTimeout(cutinTimer);
   const layer=$('cutin');
-  layer.replaceChildren();
-  const art=document.createElement('img');
-  if(team>0){
-    art.src=portraitArt[teamIds[team]+'-'+kind];art.alt='';layer.append(art);
-  }
-  if(card){const image=document.createElement('img');image.className='shown-card';image.src=cardArt[card];image.alt=cardNames[card];layer.append(image);}
-  const caption=document.createElement('strong');
-  caption.textContent=title;layer.append(caption);
-  if(victims.length){
-    const reactions=document.createElement('div');reactions.className='reactions';
-    for(const victim of victims){
-      if(victim===0){const mark=document.createElement('span');mark.textContent='💥 ひろっち';reactions.append(mark);continue;}
-      const face=document.createElement('img');
-      face.src=portraitArt[teamIds[victim]+'-hit'];face.alt=teams[victim][0]+'の被弾';reactions.append(face);
+  const scenes=[{team,kind,title,card},...victims.map((victim,i)=>({
+    team:victim,kind:'hit',title:teams[victim][0]+'が投網にかかった！',
+    progress:victims.length>1?(i+1)+' / '+victims.length:'',
+  }))];
+  cutinBusy=!!done;
+  function present(index){
+    const scene=scenes[index];
+    if(!scene){
+      layer.hidden=true;cutinBusy=false;
+      if(done)done();
+      return;
     }
-    layer.append(reactions);
+    layer.dataset.phase=scene.kind;
+    const heading=document.createElement('span'),stage=document.createElement('div');
+    heading.className='cutin-heading';
+    heading.textContent=scene.kind==='hit'?'被弾'+(scene.progress?' · '+scene.progress:''):scene.kind==='victory'?'勝利':'カード発動';
+    stage.className='cutin-stage';
+    if(scene.team>0){
+      const art=document.createElement('img');
+      art.className='cutin-portrait';
+      art.src=portraitArt[teamIds[scene.team]+'-'+scene.kind];
+      art.alt='';
+      stage.append(art);
+    }else{
+      const mark=document.createElement('span');mark.className='cutin-emblem';
+      mark.textContent=scene.kind==='hit'?'✹':'◆';stage.append(mark);
+    }
+    if(scene.card){
+      const image=document.createElement('img');
+      image.className='shown-card';image.src=cardArt[scene.card];image.alt=cardNames[scene.card];
+      stage.append(image);
+    }
+    const caption=document.createElement('strong'),next=document.createElement('button');
+    caption.className='cutin-caption';caption.textContent=scene.title;
+    next.type='button';next.className='cutin-next';
+    next.textContent=index<scenes.length-1?'次へ':'閉じる';
+    const advance=()=>{
+      clearTimeout(cutinTimer);
+      next.onclick=null;
+      present(index+1);
+    };
+    next.onclick=advance;
+    layer.replaceChildren(heading,stage,caption,next);
+    layer.hidden=false;
+    const duration=scene.kind==='victory'?2600:scene.kind==='hit'?1450:1650;
+    cutinTimer=setTimeout(advance,duration);
   }
-  cutinBusy=!!done;layer.hidden=false;
-  cutinTimer=setTimeout(()=>{
-    layer.hidden=true;cutinBusy=false;
-    if(done)done();
-  },reducedMotion.matches?380:kind==='victory'?2300:950);
+  present(0);
 }
+
 function useCard(index,tile,done){
   const [card]=hands[turn].splice(index,1),id=card.id;
   discard.push(id);cardUsed=true;pendingCard=null;hoverTile=null;clearSelection();
