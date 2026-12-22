@@ -1,6 +1,13 @@
 {
   "albums": [
     {
+      "id": "kokoro/shirt",
+      "title": "こころ：セーラー",
+      "thumb": "/assets/slides/kokoro/shirt/.thumbs/000.webp",
+      "characterId": "kokoro",
+      "tags": []
+    },
+    {
       "id": "kokoro/uniform",
       "title": "こころ：セーラー",
       "thumb": "/assets/slides/kokoro/uniform/.thumbs/000.webp",
